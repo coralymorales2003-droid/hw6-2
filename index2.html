@@ -1,0 +1,304 @@
+<!-- Styles -->
+<style>
+#chartdiv {
+  width: 100%;
+  height: 500px;
+}
+</style>
+
+<!-- Resources -->
+<script src="https://cdn.amcharts.com/lib/5/index.js"></script>
+<script src="https://cdn.amcharts.com/lib/5/xy.js"></script>
+<script src="https://cdn.amcharts.com/lib/5/themes/Animated.js"></script>
+
+<!-- Chart code -->
+<script>
+am5.ready(function () {
+
+  // Correct data: Years 104–113
+  var allData = {
+    "104": { 
+      "Japan": 1629193, 
+      "Korea": 662670, 
+      "Singapore": 354767, 
+      "USA": 497410, 
+      "Canada": 126003, 
+      "Australia": 92274
+       },
+
+    "105": { 
+      "Japan": 1896456, 
+      "Korea": 887412, 
+      "Singapore": 371663, 
+      "USA": 542261, 
+      "Canada": 143691, 
+      "Australia": 98650 
+    },
+
+    "106": { 
+      "Japan": 1895546, 
+      "Korea": 1055207, 
+      "Singapore": 386843, 
+      "USA": 577628, 
+      "Canada": 155661, 
+      "Australia": 107157 
+    },
+
+    "107": { 
+      "Japan": 1966303, 
+      "Korea": 1021530, 
+      "Singapore": 389689, 
+      "USA": 594946, 
+      "Canada": 164079, 
+      "Australia": 116237 
+    },
+
+    "108": { 
+      "Japan": 2162426, 
+      "Korea": 1245144, 
+      "Singapore": 421121, 
+      "USA": 620077, 
+      "Canada": 173491, 
+      "Australia": 126122 
+    },
+
+    "109": { 
+      "Japan": 268798, 
+      "Korea": 179190, 
+      "Singapore": 46225, 
+      "USA": 82989, 
+      "Canada": 22078, 
+      "Australia": 19633 
+    },
+
+    "110": { 
+      "Japan": 9910, 
+      "Korea": 3165, 
+      "Singapore": 2309, 
+      "USA": 9680, 
+      "Canada": 1101, 
+      "Australia": 492 
+    },
+
+    "111": { 
+      "Japan": 87133, 
+      "Korea": 51480, 
+      "Singapore": 66182, 
+      "USA": 85840, 
+      "Canada": 14486, 
+      "Australia": 11532 
+    },
+
+    "112": { 
+      "Japan": 926140, 
+      "Korea": 745885, 
+      "Singapore": 423063, 
+      "USA": 534219, 
+      "Canada": 117203, 
+      "Australia": 94369 
+    },
+
+    "113": { 
+      "Japan": 1318372, 
+      "Korea": 1010035, 
+      "Singapore": 400181, 
+      "USA": 660284, 
+      "Canada": 144168, 
+      "Australia": 119667 
+    }
+  };
+
+  var root = am5.Root.new("chartdiv");
+
+  root.numberFormatter.setAll({
+    numberFormat: "#a",
+    bigNumberPrefixes: [
+      { number: 1e6, suffix: "M" },
+      { number: 1e9, suffix: "B" }
+    ],
+    smallNumberPrefixes: []
+  });
+
+  var stepDuration = 2000;
+
+  root.setThemes([am5themes_Animated.new(root)]);
+
+  var chart = root.container.children.push(am5xy.XYChart.new(root, {
+    panX: true,
+    panY: true,
+    wheelX: "none",
+    wheelY: "none",
+    paddingLeft: 0
+  }));
+
+  chart.zoomOutButton.set("forceHidden", true);
+
+  var yRenderer = am5xy.AxisRendererY.new(root, {
+    minGridDistance: 20,
+    inversed: true,
+    minorGridEnabled: true
+  });
+
+  yRenderer.grid.template.set("visible", false);
+
+  var yAxis = chart.yAxes.push(am5xy.CategoryAxis.new(root, {
+    maxDeviation: 0,
+    categoryField: "network",
+    renderer: yRenderer
+  }));
+
+  var xAxis = chart.xAxes.push(am5xy.ValueAxis.new(root, {
+    maxDeviation: 0,
+    min: 0,
+    strictMinMax: true,
+    extraMax: 0.1,
+    renderer: am5xy.AxisRendererX.new(root, {})
+  }));
+
+  xAxis.set("interpolationDuration", stepDuration / 10);
+  xAxis.set("interpolationEasing", am5.ease.linear);
+
+  var series = chart.series.push(am5xy.ColumnSeries.new(root, {
+    xAxis: xAxis,
+    yAxis: yAxis,
+    valueXField: "value",
+    categoryYField: "network"
+  }));
+
+  series.columns.template.setAll({
+    cornerRadiusBR: 5,
+    cornerRadiusTR: 5
+  });
+
+  series.columns.template.adapters.add("fill", (fill, target) =>
+    chart.get("colors").getIndex(series.columns.indexOf(target))
+  );
+
+  series.columns.template.adapters.add("stroke", (stroke, target) =>
+    chart.get("colors").getIndex(series.columns.indexOf(target))
+  );
+
+  series.bullets.push(() =>
+    am5.Bullet.new(root, {
+      locationX: 1,
+      sprite: am5.Label.new(root, {
+        text: "{valueXWorking.formatNumber('#.# a')}",
+        fill: root.interfaceColors.get("alternativeText"),
+        centerX: am5.p100,
+        centerY: am5.p50,
+        populateText: true
+      })
+    })
+  );
+
+  // YEAR LABEL FIXED
+  var label = chart.plotContainer.children.push(am5.Label.new(root, {
+    text: "104",
+    fontSize: "8em",
+    opacity: 0.2,
+    x: am5.p100,
+    y: am5.p100,
+    centerY: am5.p100,
+    centerX: am5.p100
+  }));
+
+  function getSeriesItem(category) {
+    return series.dataItems.find(item => item.get("categoryY") === category);
+  }
+
+  function sortCategoryAxis() {
+    series.dataItems.sort((x, y) => y.get("valueX") - x.get("valueX"));
+
+    am5.array.each(yAxis.dataItems, function (dataItem) {
+      var seriesDataItem = getSeriesItem(dataItem.get("category"));
+
+      if (seriesDataItem) {
+        var index = series.dataItems.indexOf(seriesDataItem);
+        var delta =
+          (index - dataItem.get("index", 0)) / series.dataItems.length;
+
+        if (dataItem.get("index") !== index) {
+          dataItem.set("index", index);
+          dataItem.set("deltaPosition", -delta);
+
+          dataItem.animate({
+            key: "deltaPosition",
+            to: 0,
+            duration: stepDuration / 2,
+            easing: am5.ease.out(am5.ease.cubic)
+          });
+        }
+      }
+    });
+
+    yAxis.dataItems.sort((x, y) => x.get("index") - y.get("index"));
+  }
+
+  // YEAR FIXED
+  var year = 104;
+
+  var interval = setInterval(function () {
+    year++;
+    if (year > 113) {
+      clearInterval(interval);
+      clearInterval(sortInterval);
+    }
+    updateData();
+  }, stepDuration);
+
+  var sortInterval = setInterval(sortCategoryAxis, 100);
+
+  function setInitialData() {
+    var d = allData[year];
+    for (var n in d) {
+      series.data.push({ network: n, value: d[n] });
+      yAxis.data.push({ network: n });
+    }
+  }
+
+  function updateData() {
+    var d = allData[year];
+    if (!d) return;
+
+    label.set("text", String(year));
+
+    var itemsWithNonZero = 0;
+
+    am5.array.each(series.dataItems, function (dataItem) {
+      var category = dataItem.get("categoryY");
+      var value = d[category];
+      if (value > 0) itemsWithNonZero++;
+
+      dataItem.animate({
+        key: "valueX",
+        to: value,
+        duration: stepDuration,
+        easing: am5.ease.linear
+      });
+
+      dataItem.animate({
+        key: "valueXWorking",
+        to: value,
+        duration: stepDuration,
+        easing: am5.ease.linear
+      });
+    });
+
+    yAxis.zoom(0, itemsWithNonZero / yAxis.dataItems.length);
+  }
+
+  setInitialData();
+
+  setTimeout(function () {
+    year++;
+    updateData();
+  }, 50);
+
+  series.appear(1000);
+  chart.appear(1000, 100);
+
+});
+</script>
+
+<!-- HTML -->
+<div id="chartdiv"></div>
